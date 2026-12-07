@@ -2,7 +2,7 @@
 name: forecast-combo
 description: Use this skill when working with the `forecast_combo` Python package.
 module-package: forecast_combo
-module-version: "0.1.4"
+module-version: "0.1.5"
 ---
 
 # forecast_combo
@@ -237,6 +237,7 @@ combo.fit(
       "ComboSpec",
       "ForecastCombo",
       "SUPPORTED_METHODS",
+      "TrimSpec",
       "bar_plot_by_horizon",
       "bar_plot_by_vintage",
       "create_period_filter",
@@ -254,11 +255,12 @@ combo.fit(
       "least_squares",
       "mae_weights",
       "mse_weights",
-      "rmse_weights"
+      "rmse_weights",
+      "trim_by_mse"
     ]
   },
   "package": "forecast_combo",
-  "version": "0.1.4"
+  "version": "0.1.5"
 }
 ```
 <!-- END GENERATED API -->

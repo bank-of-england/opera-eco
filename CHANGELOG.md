@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.23](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.22...opera-eco-v0.4.23) (2026-12-08)
+
+
+### Dependencies
+
+* update forecast-realtime to 0.5.12 ([#42](https://github.com/bank-of-england/opera-eco/issues/42)) ([5bf8332](https://github.com/bank-of-england/opera-eco/commit/5bf8332f2d801b4de94df17e52269bcd933544ad))
+
 ## [0.4.22](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.21...opera-eco-v0.4.22) (2026-12-07)
 
 

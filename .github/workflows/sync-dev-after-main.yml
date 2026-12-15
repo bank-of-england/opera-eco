@@ -1,57 +1,42 @@
-name: Synchronise dev after main merge
+name: Synchronise main into dev
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [main]
-  delete:
 
 concurrency:
   group: sync-dev-after-main
   cancel-in-progress: false
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   sync-dev:
-    if: >-
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.merged == true &&
-       github.event.pull_request.head.ref == 'dev' &&
-       github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'delete' &&
-       github.event.ref_type == 'branch' &&
-       github.event.ref == 'dev')
     runs-on: ubuntu-latest
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
-        with:
-          ref: main
-
-      - name: Reset dev to main
+      - name: Open or reuse the sync PR and enable auto-merge
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          MERGED_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # A PR created with GITHUB_TOKEN would not reliably trigger the required checks.
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        shell: bash
         run: |
           set -euo pipefail
-
-          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          main_sha="$(git rev-parse refs/remotes/origin/main)"
-          dev_ref="$(git ls-remote --heads origin refs/heads/dev)"
-
-          expected_dev_sha="$MERGED_PR_HEAD_SHA"
-          if [[ -z "$dev_ref" ]]; then
-            expected_dev_sha=""
-          elif [[ "$EVENT_NAME" == 'delete' ]]; then
-            echo "dev has already been recreated; nothing to synchronise."
+          api="repos/$GITHUB_REPOSITORY"
+          ahead=$(gh api "$api/compare/dev...main" --jq '.ahead_by')
+          if [[ "$ahead" == 0 ]]; then
+            echo "dev already contains main."
             exit 0
           fi
 
-          if ! git push --force-with-lease="refs/heads/dev:${expected_dev_sha}" \
-            origin "${main_sha}:refs/heads/dev"; then
-            echo "::error::Could not reset dev. Check for newer commits or branch restrictions, then synchronise manually."
-            exit 1
+          pr=$(gh api "$api/pulls?state=open&base=dev&head=${GITHUB_REPOSITORY_OWNER}:main" \
+            --jq '.[0] | [.html_url, .auto_merge.merge_method] | @tsv')
+          read -r url method <<< "$pr"
+          if [[ -z "$url" ]]; then
+            url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base dev --head main \
+              --title "chore: sync main into dev" \
+              --body "Bring commits from main into dev after the required checks pass.")
+          elif [[ "$method" == merge ]]; then
+            echo "Auto-merge is already enabled for $url."
+            exit 0
           fi
+          gh pr merge "$url" --repo "$GITHUB_REPOSITORY" --auto --merge

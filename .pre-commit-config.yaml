@@ -1,3 +1,5 @@
+default_stages: [pre-commit]
+
 repos:
   - repo: local
     hooks:
@@ -7,20 +9,22 @@ repos:
         language: system
         stages: [commit-msg]
       - id: ruff-check
-        name: Ruff check
+        name: Run Ruff linter
         entry: ruff check --fix
+        args: [--force-exclude]
         language: system
-        types: [python]
+        types_or: [python, pyi, jupyter]
       - id: ruff-format
-        name: Ruff format check
-        entry: ruff format --check
+        name: Run Ruff formatter
+        entry: ruff format
+        args: [--force-exclude]
         language: system
-        types: [python]
+        types_or: [python, pyi, jupyter]
       - id: pydoclint
-        name: Pydoclint (NumPy style)
-        entry: pydoclint --style=numpy
+        name: Run pydoclint
+        entry: pydoclint --style=numpy .
         language: system
-        types: [python]
+        pass_filenames: false
       - id: build-docs
         name: Build documentation
         entry: zensical build --clean --strict

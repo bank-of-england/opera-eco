@@ -30,7 +30,7 @@ pre-commit install
 pre-commit install --hook-type commit-msg
 ```
 
-The hooks check Conventional Commit messages for Release Please, run Ruff linting and formatting checks, check NumPy-style docstrings with `pydoclint`, build the documentation in strict mode, and validate the Marimo example. Run them across the repository with:
+The hooks check Conventional Commit messages, apply Ruff fixes and formatting, and run `pydoclint --style=numpy .` across the repository. They also build the documentation in strict mode and check the Marimo example. CI checks Ruff linting and formatting without rewriting files. To run the local hooks:
 
 ```bash
 pre-commit run --all-files
@@ -40,7 +40,7 @@ Pre-commit does not run pytest or build the distribution. See [Run the checks](#
 
 ## 2. Develop a change
 
-The `dev` branch is the integration branch. Create feature, fix, and documentation branches from `upstream/dev`, then open pull requests back to `dev`. The protected `main` branch contains released code and receives changes through maintainer pull requests from `dev`.
+Start each change on a fresh branch from `upstream/dev` and open your PR back to `dev`. If you keep a local `dev`, switch to it and run `git pull --ff-only upstream dev`.
 
 ```bash
 git fetch upstream
@@ -71,6 +71,7 @@ The package-quality workflow also builds the distribution, validates generated f
 ```bash
 python -m build
 python -m twine check dist/*
+python -m pip install --force-reinstall --no-deps dist/*.whl
 
 marimo check --strict examples/illustration_marimo.py
 marimo export md examples/illustration_marimo.py \
@@ -81,14 +82,16 @@ git diff --exit-code -- docs/notebooks/illustration.md
 
 zensical build --clean --strict
 
-pytest src/opera/tests/skills_tests/test_skill_api.py::test_external_installed_versions_match_manifest
+pytest --pyargs opera.tests.skills_tests.test_skill_api::test_external_installed_versions_match_manifest
 opera skills sync-api
 git diff --exit-code -- src/opera/skills
 
-pytest -n auto -m skill_snippet
-pytest -n auto -m contract
-pytest -n auto -m pipeline
+pytest --pyargs opera.tests -n auto -m skill_snippet
+pytest --pyargs opera.tests -n auto -m contract
+pytest --pyargs opera.tests -n auto -m pipeline
 ```
+
+After testing the wheel, run `python -m pip install -e ".[dev]"` to resume editable development.
 
 Run the complete set when changing packaging, generated documentation, ecosystem pins, shared contracts, or pipelines. For a smaller change, run the checks relevant to the affected area in addition to pre-commit and pytest.
 
@@ -121,13 +124,15 @@ Before opening a pull request:
 2. Add an appropriate test for behavior changes.
 3. Update affected documentation and generated files.
 4. Run the relevant checks above.
-5. Open the pull request against `dev`.
+5. Open the PR against `dev` with a Conventional Commit title. Maintainers squash topic PRs into `dev`.
 
-Pull requests to `dev` or `main` run the **Package quality** workflow. It builds and inspects the package, runs pre-commit, checks the Marimo source and generated documentation, builds the documentation site, validates module pins and generated skill APIs, and runs the snippet, contract, and pipeline suites.
+Pull requests to `dev` or `main` run the **Package quality** workflow. It checks the PR title and each non-merge commit for a Conventional Commit message, including after title edits. It builds and inspects the package, runs pre-commit, checks the Marimo source and generated documentation, builds the documentation site, and validates module pins and generated skill APIs. The snippet, contract, and pipeline suites run against the installed wheel and report combined branch coverage in the Actions summary.
 
-## 5. Release a version (maintainers)
+## 5. How changes reach a release
 
-When `dev` is ready to release, open a pull request from `dev` to `main`. Merging it starts [Release Please](https://github.com/googleapis/release-please), which opens or updates a release pull request containing the next package version and generated `CHANGELOG.md` entries.
+Maintainers use a merge commit for `dev` to `main`, so both branches keep the original commits. After each push to `main`, including module pin updates and releases, GitHub Actions opens or reuses a `main` to `dev` PR if `dev` is missing commits. It enables auto-merge with a merge commit. Failed required checks or merge conflicts keep the PR open.
+
+[Release Please](https://github.com/googleapis/release-please) opens or updates a release PR with the next package version and generated `CHANGELOG.md` entries.
 
 This repository uses the `always-bump-patch` strategy, so normal releases increment the patch version. A `Release-As: <version>` footer on a typed commit provides a one-time override. Do not edit generated release sections in `CHANGELOG.md` by hand.
 

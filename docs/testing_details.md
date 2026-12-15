@@ -53,7 +53,7 @@ The design rests on one rule: test one candidate module against a known set of a
 
 ## Checks in `opera-eco`
 
-The package quality workflow runs three pytest lanes in order:
+The package quality workflow installs the built wheel and runs its packaged tests in three lanes. The Actions summary reports combined branch coverage for the `opera` package, excluding the tests themselves.
 
 | Marker | What it checks | Typical speed |
 | --- | --- | --- |

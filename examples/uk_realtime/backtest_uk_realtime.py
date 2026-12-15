@@ -1,14 +1,16 @@
 """Backtest inflation forecasts across curated UK vintages.
 
-Foundation models need optional backends and weights.
+Conventional models use AR(1) Student-t imputation for predictors. Foundation
+models run on the same vintages without imputation and need local backends and weights.
 """
 
 # install the feature/foundation_models of forecast-realtime
 import os
 
 import numpy as np
-from forecast_combo import ForecastCombo
 from forecast_evaluation import ForecastData
+from sklearn.model_selection import TimeSeriesSplit
+
 from forecast_realtime import RealTimeModel
 from forecast_realtime.models import (
     ForecastBVAR,
@@ -16,10 +18,10 @@ from forecast_realtime.models import (
     ForecastRidge,
     ForecastT0,
     ForecastTabICLv2,
+    ForecastTabPFN,
     ForecastTimesFM,
     ForecastTimestral,
 )
-from sklearn.model_selection import TimeSeriesSplit
 
 if __package__:
     from .curate_uk_realtime import curate_uk_data
@@ -43,9 +45,9 @@ if __name__ == "__main__":
     variables = outturns["variable"].unique().tolist()
     predictors = [variable for variable in variables if variable != TARGET]
 
-    data = ForecastData(outturns_data=outturns, compute_levels=False, default_k=0)
+    forecasts = ForecastData(outturns_data=outturns, compute_levels=False, default_k=0)
 
-    models = [
+    conventional_models = [
         ForecastRidge(
             label="Ridge",
             formula=TARGET_FORMULA,
@@ -59,6 +61,8 @@ if __name__ == "__main__":
             drop_nans=True,
         ),
         ForecastBVAR(label="BVAR", mode_only=True, progressbar=False),
+    ]
+    foundation_models = [
         ForecastTimestral(
             label="Timestral-5M",
             formula=FOUNDATION_FORMULA,
@@ -84,14 +88,15 @@ if __name__ == "__main__":
             device="cpu",
         ),
         ForecastTabICLv2(label="TabICLv2", formula=FOUNDATION_FORMULA, device="cpu"),
-        # ForecastTabPFN(
-        #     label="TabPFN-TS", formula=FOUNDATION_FORMULA, model_id="tabpfn-v2-regressor.ckpt",
-        #     device="cpu",
-        # ),
+        ForecastTabPFN(
+            label="TabPFN",
+            formula=FOUNDATION_FORMULA,
+            model_id="tabpfn-v2-regressor.ckpt",
+            device="cpu",
+        ),
     ]
 
-    model = RealTimeModel(data, models)
-    model.forecast(
+    forecast_options = dict(
         y_variables=variables,
         X_variables=predictors,
         data_transformation=dict.fromkeys(variables, "levels"),
@@ -100,15 +105,21 @@ if __name__ == "__main__":
         first_vintage=VINTAGE_START,
         carry_forward_history=False,
         parallel=True,
-        max_workers=len(models),
         batch_size=outturns["vintage_date"].nunique(),
-        y_lags=1,
-        X_lags=1,
-        X_imputation="last",
         drop_transformation_nans=False,
         reconstruct_levels=False,
     )
-    forecasts = model.data
+    RealTimeModel(forecasts, conventional_models).forecast(
+        **forecast_options,
+        max_workers=len(conventional_models),
+        y_lags=1,
+        X_lags=1,
+        X_imputation="ar1_t",
+    )
+    RealTimeModel(forecasts, foundation_models).forecast(
+        **forecast_options,
+        max_workers=len(foundation_models),
+    )
 
     # Add benchmark models
     forecasts.add_benchmarks(
@@ -120,26 +131,28 @@ if __name__ == "__main__":
         max_lag=1,
     )
 
-    # Add combos
-    points = forecasts.forecasts
-    sources = (
-        points.loc[
-            points["variable"].eq(TARGET) & points["metric"].eq("levels"), "unique_id"
-        ]
-        .unique()
-        .tolist()
-    )
+    # # Add combos
+    # from forecast_combo import ForecastCombo
+    #
+    # points = forecasts.forecasts
+    # sources = (
+    #     points.loc[
+    #         points["variable"].eq(TARGET) & points["metric"].eq("levels"), "unique_id"
+    #     ]
+    #     .unique()
+    #     .tolist()
+    # )
 
-    combo = ForecastCombo(forecasts)
-    combo.fit(
-        sources=sources,
-        variables=[TARGET],
-        method=["average", "rmse"],
-        metric="levels",
-        k=0,
-        allow_partial_sources=True,
-    )
+    # combo = ForecastCombo(forecasts)
+    # combo.fit(
+    #     sources=sources,
+    #     variables=[TARGET],
+    #     method=["average", "rmse"],
+    #     metric="levels",
+    #     k=0,
+    #     allow_partial_sources=True,
+    # )
 
-    # launch dashboard for evaluation
-    forecasts = combo.forecast_data
+    # # launch dashboard for evaluation
+    # forecasts = combo.forecast_data
     forecasts.run_dashboard()

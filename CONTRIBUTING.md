@@ -23,11 +23,10 @@ python -m pip install -e ".[dev]"
 
 The `dev` extra includes the pinned ecosystem modules, test dependencies, documentation and notebook tools, and quality checks.
 
-Install the pre-commit hooks:
+Install both the `pre-commit` and `commit-msg` Git hooks:
 
 ```bash
 pre-commit install
-pre-commit install --hook-type commit-msg
 ```
 
 The hooks check Conventional Commit messages, apply Ruff fixes and formatting, and run `pydoclint --style=numpy .` across the repository. They also build the documentation in strict mode and check the Marimo example. CI checks Ruff linting and formatting without rewriting files. To run the local hooks:

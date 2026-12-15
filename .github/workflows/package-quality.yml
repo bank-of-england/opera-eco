@@ -1,17 +1,10 @@
 name: Package quality
 
-# Run quality checks for pull requests or a manual run.
+# Run quality checks for pull requests targeting main.
 on:
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, edited]
-  workflow_dispatch:
-  workflow_call:
-    inputs:
-      ref:
-        description: "Git ref to check out"
-        required: false
-        type: string
 
 permissions:
   contents: read
@@ -24,7 +17,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
         with:
-          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -39,7 +31,6 @@ jobs:
           python -m pip install -e ".[dev]"
 
       - name: Check PR title and commit messages
-        if: github.event_name == 'pull_request'
         shell: bash
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}

@@ -40,11 +40,11 @@ Pre-commit does not run pytest or build the distribution. See [Run the checks](#
 
 ## 2. Develop a change
 
-Start each change on a fresh branch from `upstream/dev` and open your PR back to `dev`. If you keep a local `dev`, switch to it and run `git pull --ff-only upstream dev`.
+Start each change on a fresh branch from `upstream/main` and open your PR against `main`.
 
 ```bash
 git fetch upstream
-git switch -c fix/123-short-description upstream/dev
+git switch -c fix/123-short-description upstream/main
 ```
 
 Use branch names such as `feature/<issue>`, `fix/<issue>`, and `docs/<topic>`. Add or update tests and documentation with the implementation.
@@ -124,15 +124,13 @@ Before opening a pull request:
 2. Add an appropriate test for behavior changes.
 3. Update affected documentation and generated files.
 4. Run the relevant checks above.
-5. Open the PR against `dev` with a Conventional Commit title. Maintainers squash topic PRs into `dev`.
+5. Open the PR against `main` with a Conventional Commit title. Maintainers squash topic PRs after review.
 
-Pull requests to `dev` or `main` run the **Package quality** workflow. It checks the PR title and each non-merge commit for a Conventional Commit message, including after title edits. It builds and inspects the package, runs pre-commit, checks the Marimo source and generated documentation, builds the documentation site, and validates module pins and generated skill APIs. The snippet, contract, and pipeline suites run against the installed wheel and report combined branch coverage in the Actions summary.
+Pull requests to `main` run the **Package quality** workflow. It checks the PR title and each non-merge commit for a Conventional Commit message, including after title edits. It builds and inspects the package, runs pre-commit, checks the Marimo source and generated documentation, builds the documentation site, and validates module pins and generated skill APIs. The snippet, contract, and pipeline suites run against the installed wheel and report combined branch coverage in the Actions summary.
 
 ## 5. How changes reach a release
 
-Maintainers use a merge commit for `dev` to `main`, so both branches keep the original commits. After each push to `main`, including module pin updates and releases, GitHub Actions opens or reuses a `main` to `dev` PR if `dev` is missing commits. It enables auto-merge with a merge commit. Failed required checks or merge conflicts keep the PR open.
-
-[Release Please](https://github.com/googleapis/release-please) opens or updates a release PR with the next package version and generated `CHANGELOG.md` entries.
+After changes merge into `main`, [Release Please](https://github.com/googleapis/release-please) opens or updates a release PR with the next package version and generated `CHANGELOG.md` entries.
 
 This repository uses the `always-bump-patch` strategy, so normal releases increment the patch version. A `Release-As: <version>` footer on a typed commit provides a one-time override. Do not edit generated release sections in `CHANGELOG.md` by hand.
 

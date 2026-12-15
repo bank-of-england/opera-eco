@@ -3,7 +3,7 @@ name: Package quality
 # Run quality checks for pull requests or a manual run.
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     types: [opened, reopened, synchronize, edited]
   workflow_dispatch:
   workflow_call:

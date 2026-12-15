@@ -79,6 +79,7 @@ dev = [
     "conventional-pre-commit",
     "pre-commit",
     "pydoclint",
+    "pytest-cov>=6.3",
     "ruff",
     "twine",
 ]
@@ -92,6 +93,12 @@ where = ["src"]
 [tool.setuptools.package-data]
 "opera.skills" = ["*.md"]
 "opera.tests" = ["**/*.py", "**/__snapshots__/*.ambr"]
+
+[tool.coverage.run]
+omit = ["*/opera/tests/*"]
+
+[tool.pydoclint]
+exclude = '(^|[\\/])(\.git|\.tox|\.venv|venv|\.cache|build|dist|site|downloads|__pycache__)([\\/]|$)'
 
 [tool.pytest.ini_options]
 testpaths = ["src/opera/tests"]

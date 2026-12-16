@@ -7,6 +7,8 @@ repos:
       - id: conventional-pre-commit
         name: Check Conventional Commit
         entry: conventional-pre-commit
+        # Custom types replace the default list, so keep the defaults alongside deps.
+        args: [build, chore, ci, deps, docs, feat, fix, perf, refactor, revert, style, test]
         language: system
         stages: [commit-msg]
       - id: ruff-check

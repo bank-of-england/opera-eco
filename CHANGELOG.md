@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.25](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.24...opera-eco-v0.4.25) (2026-12-16)
+
+
+### Dependencies
+
+* update bvar to 0.3.5 ([#31](https://github.com/bank-of-england/opera-eco/issues/31)) ([1637b5a](https://github.com/bank-of-england/opera-eco/commit/1637b5ae29f51995ae0487e1c57bf84424ede8ec))
+
 ## [0.4.24](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.23...opera-eco-v0.4.24) (2026-12-16)
 
 

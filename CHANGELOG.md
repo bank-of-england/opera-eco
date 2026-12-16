@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.24](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.23...opera-eco-v0.4.24) (2026-12-16)
+
+
+### Dependencies
+
+* update forecast-evaluation to 0.1.14 ([#48](https://github.com/bank-of-england/opera-eco/issues/48)) ([d78c506](https://github.com/bank-of-england/opera-eco/commit/d78c506be46ba88c97d62aa38ea4ee20819f8633))
+* update forecast-realtime to 0.5.13 ([#44](https://github.com/bank-of-england/opera-eco/issues/44)) ([c965a60](https://github.com/bank-of-england/opera-eco/commit/c965a6079f2affd58b543ed8ae4dfc00d036ab5d))
+
 ## [0.4.23](https://github.com/bank-of-england/opera-eco/compare/opera-eco-v0.4.22...opera-eco-v0.4.23) (2026-12-08)
 
 

@@ -2,7 +2,7 @@
 name: forecast-realtime
 description: Use when working with the `forecast_realtime` Python package.
 module-package: forecast_realtime
-module-version: "0.5.12"
+module-version: "0.5.13"
 ---
 
 # forecast_realtime
@@ -352,6 +352,7 @@ The public result is `runner.data`; model-local results are `ForecastResult.fore
       "ForecastARp",
       "ForecastBVAR",
       "ForecastBridgeOLS",
+      "ForecastChronos2",
       "ForecastElasticNet",
       "ForecastLasso",
       "ForecastMIDAS",
@@ -361,6 +362,11 @@ The public result is `runner.data`; model-local results are `ForecastResult.fore
       "ForecastRandomWalk",
       "ForecastRidge",
       "ForecastRlm",
+      "ForecastT0",
+      "ForecastTabICLv2",
+      "ForecastTabPFN",
+      "ForecastTimesFM",
+      "ForecastTimestral",
       "RFableARIMA",
       "RFableETS",
       "RFableModel",
@@ -369,7 +375,7 @@ The public result is `runner.data`; model-local results are `ForecastResult.fore
     ]
   },
   "package": "forecast_realtime",
-  "version": "0.5.12"
+  "version": "0.5.13"
 }
 ```
 <!-- END GENERATED API -->

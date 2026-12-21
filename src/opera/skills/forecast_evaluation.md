@@ -2,7 +2,7 @@
 name: forecast-evaluation
 description: Use this skill when working with the `forecast_evaluation` Python package.
 module-package: forecast_evaluation
-module-version: "0.1.14"
+module-version: "0.1.15"
 ---
 
 # forecast_evaluation
@@ -502,7 +502,7 @@ bias = fe.compute_intra_period_bias(now, "gdp", axis="publication")
     ]
   },
   "package": "forecast_evaluation",
-  "version": "0.1.14"
+  "version": "0.1.15"
 }
 ```
 <!-- END GENERATED API -->

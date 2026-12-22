@@ -55,3 +55,16 @@ rt_model.data.run_dashboard()
 ```
 
 For autoregressive models, pass `y_lags=4` or a model-specific lag argument. The real-time loop manages the expanding information set and recursive forecast horizons.
+
+## UK inflation: forecast levels or changes
+
+Run either example from the repository root using the same local model backends and cached weights:
+
+```shell
+python -m examples.uk_realtime.backtest_uk_realtime       # fit the inflation rate
+python -m examples.uk_realtime.backtest_uk_realtime_diff  # fit monthly changes in the rate
+```
+
+Both backtests exclude public sector net borrowing because it is seasonal. The changes backtest takes monthly first differences of all CPI series (including CPIH, core CPI, and services CPI) and all DMP series. Other predictors keep their normal transformations.
+
+The vintages, horizons, and level benchmarks are unchanged. If the last published inflation rate was 3.0% and the next two predicted changes are +0.2 and -0.1 percentage points, the dashboard shows 3.2% and 3.1%. It measures forecast errors against the observed inflation rate.

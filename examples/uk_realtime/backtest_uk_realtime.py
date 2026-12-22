@@ -1,16 +1,17 @@
 """Backtest inflation forecasts across curated UK vintages.
 
 Conventional models use AR(1) Student-t imputation for predictors. Foundation
-models run on the same vintages without imputation and need local backends and weights.
+models run without imputation and need local backends and weights. TabICLv2
+and TabPFN predict CPI using only features available at each step,
+including the latest published CPI and predictor values as lags.
+Use the patched forecast-realtime checkout for horizon-specific feature matching.
 """
 
-# install the feature/foundation_models of forecast-realtime
 import os
 
 import numpy as np
+import pandas as pd
 from forecast_evaluation import ForecastData
-from sklearn.model_selection import TimeSeriesSplit
-
 from forecast_realtime import RealTimeModel
 from forecast_realtime.models import (
     ForecastBVAR,
@@ -22,6 +23,7 @@ from forecast_realtime.models import (
     ForecastTimesFM,
     ForecastTimestral,
 )
+from sklearn.model_selection import TimeSeriesSplit
 
 if __package__:
     from .curate_uk_realtime import curate_uk_data
@@ -30,7 +32,7 @@ else:
 
 TARGET = "cpi_inflation"
 TARGET_FORMULA = f"{TARGET} ~ ."  # all explanatory variables with lags
-FOUNDATION_FORMULA = f"{TARGET} ~ raw(.)"  # all explanatory variables without lags
+RAW_FORMULA = f"{TARGET} ~ raw(.)"  # all explanatory variables without lags
 STEPS = 3
 RANDOM_STATE = 1234
 VINTAGE_START = "2015-01-01"
@@ -38,11 +40,31 @@ VINTAGE_START = "2015-01-01"
 # tells Hugging Face to use cached model weights instead of contacting the Hub
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
-if __name__ == "__main__":
-    """Forecast from the first vintage on or after the cutoff."""
+
+def prepare_backtest_inputs(
+    outturns: pd.DataFrame, *, difference_inflation: bool
+) -> tuple[pd.DataFrame, dict[str, str]]:
+    """Exclude seasonal borrowing from both runs and select model transformations."""
+    outturns = outturns.loc[outturns["variable"].ne("public_sector_net_borrowing")]
+
+    transformations = {
+        name: (
+            "diff"
+            if difference_inflation and ("cpi" in name or name.startswith("dmp_"))
+            else "levels"
+        )
+        for name in outturns["variable"].unique()
+    }
+    return outturns, transformations
+
+
+def run_backtest(*, difference_inflation: bool = False) -> ForecastData:
+    """Run the UK models on inflation levels or changes, keeping level benchmarks."""
     np.random.seed(RANDOM_STATE)
-    outturns = curate_uk_data()
-    variables = outturns["variable"].unique().tolist()
+    outturns, transformations = prepare_backtest_inputs(
+        curate_uk_data(), difference_inflation=difference_inflation
+    )
+    variables = list(transformations)
     predictors = [variable for variable in variables if variable != TARGET]
 
     forecasts = ForecastData(outturns_data=outturns, compute_levels=False, default_k=0)
@@ -65,32 +87,32 @@ if __name__ == "__main__":
     foundation_models = [
         ForecastTimestral(
             label="Timestral-5M",
-            formula=FOUNDATION_FORMULA,
+            formula=RAW_FORMULA,
             model_id="mistralai/Timestral-5M",
             device="cpu",
         ),
         ForecastT0(
             label="T0-alpha",
-            formula=FOUNDATION_FORMULA,
+            formula=RAW_FORMULA,
             model_id="theforecastingcompany/t0-alpha",
             device="cpu",
         ),
         ForecastChronos2(
             label="Chronos-2-small",
-            formula=FOUNDATION_FORMULA,
+            formula=RAW_FORMULA,
             model_id="autogluon/chronos-2-small",
             device="cpu",
         ),
         ForecastTimesFM(
             label="TimesFM-3.0",
-            formula=FOUNDATION_FORMULA,
+            formula=RAW_FORMULA,
             model_id="google/timesfm-3.0-pytorch",
             device="cpu",
         ),
-        ForecastTabICLv2(label="TabICLv2", formula=FOUNDATION_FORMULA, device="cpu"),
+        ForecastTabICLv2(label="TabICLv2", formula=TARGET_FORMULA, device="cpu"),
         ForecastTabPFN(
             label="TabPFN",
-            formula=FOUNDATION_FORMULA,
+            formula=TARGET_FORMULA,
             model_id="tabpfn-v2-regressor.ckpt",
             device="cpu",
         ),
@@ -99,15 +121,15 @@ if __name__ == "__main__":
     forecast_options = dict(
         y_variables=variables,
         X_variables=predictors,
-        data_transformation=dict.fromkeys(variables, "levels"),
+        data_transformation=transformations,
         step_frequency="M",
         steps=STEPS,
         first_vintage=VINTAGE_START,
         carry_forward_history=False,
         parallel=True,
         batch_size=outturns["vintage_date"].nunique(),
-        drop_transformation_nans=False,
-        reconstruct_levels=False,
+        drop_transformation_nans=difference_inflation,
+        reconstruct_levels=difference_inflation,
     )
     RealTimeModel(forecasts, conventional_models).forecast(
         **forecast_options,
@@ -119,6 +141,8 @@ if __name__ == "__main__":
     RealTimeModel(forecasts, foundation_models).forecast(
         **forecast_options,
         max_workers=len(foundation_models),
+        y_lags=STEPS,
+        X_lags=STEPS,
     )
 
     # Add benchmark models
@@ -153,6 +177,12 @@ if __name__ == "__main__":
     #     allow_partial_sources=True,
     # )
 
-    # # launch dashboard for evaluation
     # forecasts = combo.forecast_data
+    if difference_inflation:
+        forecasts.filter(variables=[TARGET], metrics=["levels"])
+    return forecasts
+
+
+if __name__ == "__main__":
+    forecasts = run_backtest()
     forecasts.run_dashboard()
